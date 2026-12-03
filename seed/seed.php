@@ -351,7 +351,7 @@ function ap_upsert_page( $p, $parent_id ) {
 					array(
 						'style' => array(
 							'row_stretch'   => 'full-stretched',
-							'bottom_margin' => '50px',
+							'bottom_margin' => '0px',
 						),
 						'cells' => array(
 							array(
@@ -359,19 +359,19 @@ function ap_upsert_page( $p, $parent_id ) {
 								'widgets' => array(
 									ap_widget(
 										'AP_Hero_Slider_Widget',
-										array(
-											'slides'      => array_map(
-												fn( $s ) => array(
-													'image' => ap_resolve( $s['image'] ),
-													'alt'   => $s['alt'],
-												),
-												$h['slides']
-											),
-											'title'       => $h['title'],
-											'button_text' => $h['button_text'],
-											'button_url'  => $h['button_url'],
-											'interval'    => 6,
-										)
+											array_merge(
+												array_diff_key( $h, array( 'slides' => 1 ) ),
+												array(
+													'slides'   => array_map(
+														fn( $s ) => array(
+															'image' => ap_resolve( $s['image'] ),
+															'alt'   => $s['alt'],
+														),
+														$h['slides']
+													),
+													'interval' => 7,
+												)
+											)
 									),
 								),
 							),
@@ -601,10 +601,8 @@ function ap_seed_widgets() {
 	};
 
 	$phone = get_theme_mod( 'ap_phone', '+14157444944' );
-	$add( 'header', 'ap-icon-box', array( 'icon' => 'building', 'title' => 'Serving', 'subtitle' => 'San Francisco Bay Area', 'url' => '' ) );
 	$add( 'header', 'ap-icon-box', array( 'icon' => 'phone', 'title' => 'Call us 24/7', 'subtitle' => '(415) 744-4944', 'url' => 'tel:' . $phone ) );
 	$add( 'header', 'ap-booking-button', array( 'text' => 'Book online', 'align' => 'left' ) );
-	$add( 'header', 'ap-social-icons', array( 'title' => '' ) );
 
 	$logo = (int) get_theme_mod( 'custom_logo' );
 	$src  = $logo ? wp_get_attachment_image_url( $logo, 'full' ) : '';
@@ -623,7 +621,17 @@ function ap_seed_widgets() {
 	$locs = get_theme_mod( 'nav_menu_locations', array() );
 	$add( 'footer-2', 'nav_menu', array( 'title' => 'Services', 'nav_menu' => (int) ( $locs['footer'] ?? 0 ) ) );
 	$add( 'footer-3', 'nav_menu', array( 'title' => 'Company', 'nav_menu' => (int) ( $locs['company'] ?? 0 ) ) );
-	$add( 'footer-4', 'ap-social-icons', array( 'title' => 'Follow us' ) );
+	$add(
+		'footer-4',
+		'text',
+		array(
+			'title'  => 'Hours',
+			'filter' => true,
+			'visual' => true,
+			'text'   => '<p><strong>Open 24 hours</strong><br>Monday to Sunday, including holidays.</p><p>Free estimates on every job.</p>',
+		)
+	);
+	$add( 'footer-4', 'ap-social-icons', array( 'title' => '' ) );
 
 	foreach ( $store as $base => $instances ) {
 		update_option( 'widget_' . $base, $instances );
@@ -673,6 +681,11 @@ function ap_seed_customizer() {
 		if ( $id && ! is_wp_error( $id ) ) {
 			set_theme_mod( $mod, $id );
 		}
+	}
+	// Page title band photo: the team van slide.
+	$bg = ap_media_id( 'https://advancedplumbingsf.com/wp-content/uploads/2018/08/advanced-plumbing-drain-sewer-slide.jpg', 'Advanced Plumbing & Drain service van' );
+	if ( $bg ) {
+		set_theme_mod( 'ap_header_bg', $bg );
 	}
 	set_theme_mod( 'ap_noindex', true );
 	ap_log( 'customizer done' );

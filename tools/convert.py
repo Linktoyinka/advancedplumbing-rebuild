@@ -305,14 +305,18 @@ def w_headline(el):
         css = css_for(rules, lambda s: s.endswith(node.name + ('.sow-headline' if sel == 'head' else '.sow-sub-headline')))
         mob = css_for(rules, lambda s: s.endswith(node.name + ('.sow-headline' if sel == 'head' else '.sow-sub-headline')), '780')
         a = node.find('a')
+        text = relink(clean_text_html(a.decode_contents() if a else node.decode_contents()))
+        if '<' not in text:
+            text = htmlmod.unescape(text)
         d = {
-            'text': relink(clean_text_html(a.decode_contents() if a else node.decode_contents())),
+            'text': text,
             'tag': node.name,
             'align': css.get('text-align', 'center'),
             'mobile_align': mob.get('text-align', ''),
-            'color': css.get('color', ''),
-            'font_size': css.get('font-size', ''),
-            'line_height': css.get('line-height', ''),
+            # Colour and size come from the theme so all headings match; editors can still set them per widget.
+            'color': '',
+            'font_size': '',
+            'line_height': '',
             'margin': css.get('margin-bottom', '') or css.get('margin', ''),
             'new_window': bool(a and a.get('target') == '_blank'),
             'destination_url': internal(a['href']) if a and a.get('href') else '',
@@ -493,7 +497,7 @@ def w_button(el):
             'text_color': bcss.get('color', '#ffffff'),
             'hover': True,
             'font_size': bcss.get('font-size', '1em'),
-            'rounding': {'top': '0.25em', 'right': '0.25em', 'bottom': '0.25em', 'left': '0.25em'},
+            'rounding': '0.5em 0.5em 0.5em 0.5em',
             'padding': '1em',
         },
         '_sow_form_id': wid(),
@@ -713,11 +717,153 @@ def convert_page(url):
         btn = cap.select_one('a') if cap else None
         page['hero'] = {
             'slides': slides,
+            'eyebrow': 'Open 24/7 for emergencies across the Bay Area',
             'title': soup.select_one('.jumbotron-content__title').get_text(strip=True),
-            'button_text': btn.get_text(' ', strip=True) if btn else '',
-            'button_url': btn.get('href', '') if btn else '',
+            'text': 'Repairs, drain and sewer work, and water heaters for homes and businesses. A locally owned team with over 20 years in San Francisco.',
+            'button_text': 'Call (415) 744-4944',
+            'button_url': btn.get('href', '') if btn else 'tel:+14157444944',
+            'booking': True,
+            'rating': '480 Google reviews',
+            'points': [{'text': 'Free estimates'}, {'text': 'Licensed, CA #1009195'}],
         }
+        page['panels_data'] = redesign_home(page['panels_data'])
     return page
+
+
+# ---------------------------------------------------------------- home page layout
+
+def _strip(html):
+    return htmlmod.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html or ''))).strip()
+
+
+def _w(cls, inst, style=None):
+    inst = dict(inst)
+    inst['panels_info'] = {'class': cls, 'style': style or {}}
+    return inst
+
+
+def _headline(head, sub='', align='center', tag='h2'):
+    part = lambda text, t: {'text': text, 'tag': t, 'align': align, 'mobile_align': '', 'color': '', 'font_size': '',
+                            'line_height': '', 'margin': '', 'new_window': False, 'destination_url': ''}
+    return _w('SiteOrigin_Widget_Headline_Widget', {
+        'headline': part(head, tag),
+        'sub_headline': part(sub, 'p'),
+        'divider': {'style': 'none', 'color': '#eeeeee', 'thickness': 1, 'align': align, 'width': '80%', 'margin': ''},
+        'order': ['sub_headline', 'headline', 'divider'],
+        'fittext': False,
+        '_sow_form_id': wid(),
+    })
+
+
+def _image(token, alt, style_class='ap-photo'):
+    return _w('SiteOrigin_Widget_Image_Widget', {
+        'image': token, 'image_fallback': '', 'size': 'full', 'align': 'default', 'title_align': 'default',
+        'title': '', 'title_position': 'hidden', 'alt': alt, 'url': '', 'new_window': False, 'bound': True,
+        'full_width': True, '_sow_form_id': wid(),
+    }, {'class': style_class})
+
+
+def _assemble(rows):
+    """rows: list of (row_style, [(weight, [widgets])])  ->  panels_data."""
+    data = {'widgets': [], 'grids': [], 'grid_cells': []}
+    for gi, (style, cells) in enumerate(rows):
+        st = {'bottom_margin': '0px'}
+        st.update(style)
+        data['grids'].append({'cells': len(cells), 'style': st})
+        for ci, (weight, widgets) in enumerate(cells):
+            data['grid_cells'].append({'grid': gi, 'index': ci, 'weight': weight, 'style': {}})
+            for w in widgets:
+                w = dict(w)
+                info = dict(w.get('panels_info', {}))
+                info.update({'grid': gi, 'cell': ci, 'id': len(data['widgets']), 'widget_id': info.get('widget_id') or wid()})
+                info.setdefault('style', {})
+                w['panels_info'] = info
+                data['widgets'].append(w)
+    return data
+
+
+def redesign_home(pd):
+    """The upgraded home page: same copy and photos as the live site, new section order and design.
+    Every block stays a normal Page Builder widget the owner can edit."""
+    by = {}
+    for w in pd['widgets']:
+        by.setdefault(w['panels_info']['grid'], []).append(w)
+    g = lambda gi, cls, n=0: [w for w in by.get(gi, []) if w['panels_info']['class'] == cls][n]
+    H, E, I = 'SiteOrigin_Widget_Headline_Widget', 'SiteOrigin_Widget_Editor_Widget', 'SiteOrigin_Widget_Image_Widget'
+
+    feats = dict(g(0, 'SiteOrigin_Widget_Features_Widget'))
+    feats['features'] = [dict(f, container_position='left') for f in feats['features']]
+    feats['per_row'] = 4
+    feats['panels_info'] = {'class': feats['panels_info']['class'], 'style': {}}
+
+    intro = g(0, E)
+    intro_head = _headline('Your local plumbers in San Francisco, CA', _strip(g(0, H, 1)['headline']['text']), 'left')
+
+    services = []
+    for ci, (title, url) in enumerate([
+        ('Plumbing repair and installation', '/plumbing-services-sf/'),
+        ('Drain cleaning and sewer repair', '/plumbing-services-sf/sewer-drain-repair/'),
+        ('Water heater services', '/plumbing-services-sf/water-heater/'),
+    ]):
+        img = [w for w in by[2] if w['panels_info']['class'] == I and w['panels_info']['cell'] == ci][0]
+        txt = [w for w in by[2] if w['panels_info']['class'] == E and w['panels_info']['cell'] == ci][0]
+        services.append({'image': img['image'], 'title': title, 'text': _strip(txt['text']), 'url': url})
+    cards = _w('AP_Service_Cards_Widget', {'cards': services, 'link_text': 'Learn more', 'columns': '3', '_sow_form_id': wid()})
+
+    offer_text = dict(g(3, E))
+    offer_text['panels_info'] = {'class': E, 'style': {'class': 'ap-cols-list'}}
+    call = _w('AP_Call_Card_Widget', {
+        'title': 'Plumbing emergency?',
+        'text': 'Call us any time, day or night. Our plumbers cover San Francisco, San Mateo County and the Bay Area.',
+        'points': [{'text': 'Rapid 24/7 response'}, {'text': 'Free estimates'}, {'text': 'Over 20 years of experience'}, {'text': 'Licensed, CA #1009195'}],
+        'phone': True, 'booking': True, '_sow_form_id': wid(),
+    }, {'class': 'ap-sticky'})
+
+    emerg_img = dict(g(5, I))
+    emerg_img['panels_info'] = {'class': I, 'style': {'class': 'ap-photo'}}
+    emerg_head = _headline(_strip(g(5, H)['headline']['text']), 'Emergency plumbing', 'left')
+
+    heater_head = _headline(_strip(g(6, H)['headline']['text']), 'Water heaters', 'left')
+    heater_img = _image(img_token('https://advancedplumbingsf.com/wp-content/uploads/2018/08/advanced-plumbing-drain-water-heater-repair-slide-e1534818874104.jpg'), 'Water heater repair by Advanced Plumbing & Drain', 'ap-photo ap-photo--crop')
+    team_img = _image(img_token('https://advancedplumbingsf.com/wp-content/uploads/2018/11/group-slider.jpg'), 'The Advanced Plumbing & Drain team')
+
+    badges = []
+    for w in sorted([w for w in by[7] if w['panels_info']['class'] == I], key=lambda w: w['panels_info']['cell']):
+        b = dict(w)
+        b['panels_info'] = {'class': I, 'style': {}}
+        badges.append((1, [b]))
+
+    reviews = dict(g(8, 'AP_Google_Reviews_Widget'))
+    reviews['title'] = ''
+    reviews['panels_info'] = {'class': reviews['panels_info']['class'], 'style': {}}
+    testi = dict(g(4, 'AP_Testimonials_Widget'))
+    testi['title'] = 'From our Yelp reviews'
+    testi['panels_info'] = {'class': testi['panels_info']['class'], 'style': {}}
+
+    blog = _w('AP_Post_Tiles_Widget', {'title': '', 'count': 3, 'category': '', 'pagination': False, '_sow_form_id': wid()})
+
+    last = [dict(w, panels_info={'class': w['panels_info']['class'], 'style': w['panels_info'].get('style', {})}) for w in by[10]]
+    last_cells = {}
+    for w, orig in zip(last, by[10]):
+        last_cells.setdefault(orig['panels_info']['cell'], []).append(w)
+    last_style = dict(pd['grids'][10].get('style', {}))
+    last_style.update({'class': 'ap-dark', 'background': '#1d2227'})
+
+    sand = {'row_stretch': 'full', 'background': '#f7f3ee'}
+    rows = [
+        ({'class': 'ap-trust'}, [(1, [feats])]),
+        ({'class': 'ap-section', 'cell_alignment': 'center', 'gutter': '64px'}, [(0.55, [intro_head, intro]), (0.45, [team_img])]),
+        (dict(sand, **{'class': 'ap-section'}), [(1, [_headline('From repairs to installations, we cover all your plumbing needs', 'Our plumbing services'), cards])]),
+        ({'class': 'ap-section', 'gutter': '56px'}, [(0.62, [_headline(_strip(g(3, H, 1)['headline']['text']), 'Serving San Francisco, San Mateo County and the Bay Area', 'left'), offer_text, g(3, 'SiteOrigin_Widget_Button_Widget')]), (0.38, [call])]),
+        ({'row_stretch': 'full', 'background': '#1d2227', 'class': 'ap-section ap-dark', 'cell_alignment': 'center', 'gutter': '64px'}, [(0.45, [emerg_img]), (0.55, [emerg_head, g(5, E)])]),
+        ({'class': 'ap-section', 'cell_alignment': 'center', 'gutter': '64px'}, [(0.55, [heater_head, g(6, E)]), (0.45, [heater_img])]),
+        (dict(sand, **{'class': 'ap-section--tight ap-badges', 'cell_alignment': 'center'}), badges),
+        ({'class': 'ap-section'}, [(1, [_headline('What our customers say', 'Reviews'), reviews])]),
+        (dict(sand, **{'class': 'ap-section'}), [(1, [testi])]),
+        ({'class': 'ap-section'}, [(1, [_headline('Plumbing tips from our team', 'From the blog'), blog])]),
+        (last_style, [(pd['grid_cells'][i]['weight'], last_cells.get(ci, [])) for ci, i in enumerate([i for i, c in enumerate(pd['grid_cells']) if c['grid'] == 10])]),
+    ]
+    return _assemble(rows)
 
 
 def convert_post(url):
