@@ -20,9 +20,10 @@ require_once ABSPATH . 'wp-admin/includes/file.php';
 require_once ABSPATH . 'wp-admin/includes/media.php';
 require_once ABSPATH . 'wp-admin/includes/post.php';
 
-$ap_dir   = __DIR__;
-$ap_cdir  = $ap_dir . '/content';
-$ap_mdir  = $ap_dir . '/media';
+// wp eval-file runs this file inside a function, so paths are constants, not globals.
+define( 'AP_SEED_DIR', getenv( 'AP_SEED_DIR' ) ? rtrim( getenv( 'AP_SEED_DIR' ), '/' ) : dirname( __FILE__ ) );
+define( 'AP_SEED_CONTENT', AP_SEED_DIR . '/content' );
+define( 'AP_SEED_MEDIA', AP_SEED_DIR . '/media' );
 $ap_only  = getenv( 'AP_ONLY' ) ? explode( ',', getenv( 'AP_ONLY' ) ) : array();
 $ap_steps = array( 'settings', 'media', 'reviews', 'pages', 'posts', 'menus', 'widgets', 'customizer' );
 
@@ -104,7 +105,8 @@ function ap_seed_settings() {
  * @param string $alt Alt text (kept if the attachment has none yet).
  */
 function ap_media_id( $url, $alt = '' ) {
-	global $ap_mdir, $ap_media_cache;
+	static $ap_media_cache = array();
+	$ap_mdir = AP_SEED_MEDIA;
 	if ( ! $url ) {
 		return 0;
 	}
@@ -160,7 +162,7 @@ function ap_media_id( $url, $alt = '' ) {
 }
 
 function ap_seed_media() {
-	global $ap_cdir;
+	$ap_cdir = AP_SEED_CONTENT;
 	$n = 0;
 	foreach ( ap_json( $ap_cdir . '/images.json' ) as $url ) {
 		if ( ap_media_id( $url ) ) {
@@ -221,7 +223,7 @@ function ap_resolve( $v ) {
 /* ------------------------------------------------------------------ reviews */
 
 function ap_seed_reviews() {
-	global $ap_cdir;
+	$ap_cdir = AP_SEED_CONTENT;
 	$data = ap_json( $ap_cdir . '/reviews.json' );
 	foreach ( $data['reviews'] as $i => $r ) {
 		$existing = get_page_by_title( $r['name'], OBJECT, 'ap_review' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
@@ -394,7 +396,7 @@ function ap_upsert_page( $p, $parent_id ) {
 }
 
 function ap_seed_pages() {
-	global $ap_cdir;
+	$ap_cdir = AP_SEED_CONTENT;
 	$pages = array();
 	foreach ( glob( $ap_cdir . '/pages/*.json' ) as $f ) {
 		$p                  = ap_json( $f );
@@ -477,7 +479,7 @@ function ap_seed_pages() {
 /* ------------------------------------------------------------------ posts */
 
 function ap_seed_posts() {
-	global $ap_cdir;
+	$ap_cdir = AP_SEED_CONTENT;
 	$n = 0;
 	foreach ( glob( $ap_cdir . '/posts/*.json' ) as $f ) {
 		$p        = ap_json( $f );
@@ -564,7 +566,7 @@ function ap_menu_items( $menu, $items, $parent = 0 ) {
 }
 
 function ap_seed_menus() {
-	global $ap_cdir;
+	$ap_cdir = AP_SEED_CONTENT;
 	$menus = ap_json( $ap_cdir . '/menus.json' );
 	$names = array(
 		'main'    => 'Main menu',
@@ -634,7 +636,7 @@ function ap_seed_widgets() {
 /* ------------------------------------------------------------------ customizer */
 
 function ap_seed_customizer() {
-	global $ap_mdir;
+	$ap_mdir = AP_SEED_MEDIA;
 	$logo = ap_media_id( 'https://advancedplumbingsf.com/wp-content/uploads/2018/08/Advanced-Plumbing-Drain-logo.png', 'Advanced Plumbing & Drain' );
 	if ( $logo ) {
 		set_theme_mod( 'custom_logo', $logo );
@@ -678,7 +680,6 @@ function ap_seed_customizer() {
 
 /* ------------------------------------------------------------------ run */
 
-$ap_media_cache = array();
 foreach ( $ap_steps as $step ) {
 	if ( $ap_only && ! in_array( $step, $ap_only, true ) ) {
 		continue;

@@ -22,7 +22,7 @@ if [[ "${1:-}" == "--seed" ]]; then
 	cp -r build/media build/seed/media
 	tar -czf build/seed.tgz -C build seed
 	"${SCP[@]}" build/seed.tgz u179063879@82.29.199.208:ap-seed.tgz
-	"${SSH[@]}" "set -e; rm -rf ~/ap-seed && mkdir -p ~/ap-seed && tar -xzf ~/ap-seed.tgz -C ~/ap-seed --strip-components=1 && rm ~/ap-seed.tgz && cd ~/$WP_ROOT && AP_ONLY='${AP_ONLY:-}' wp eval-file ~/ap-seed/seed.php"
+	"${SSH[@]}" "set -e; rm -rf ~/ap-seed && mkdir -p ~/ap-seed && tar -xzf ~/ap-seed.tgz -C ~/ap-seed --strip-components=1 && rm ~/ap-seed.tgz && cd ~/$WP_ROOT && AP_SEED_DIR=\$HOME/ap-seed AP_ONLY='${AP_ONLY:-}' wp eval-file ~/ap-seed/seed.php"
 fi
 
 # Clear the page cache (LiteSpeed) so changes show at once.
