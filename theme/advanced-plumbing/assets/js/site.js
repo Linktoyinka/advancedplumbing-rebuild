@@ -5,6 +5,11 @@
 
 	var mobile = window.matchMedia('(max-width: 1199px)');
 
+	/* Embedded maps pasted into text widgets often have no title; screen readers need one. */
+	document.querySelectorAll('iframe:not([title])').forEach(function (f) {
+		if (/google\.com\/maps/.test(f.src)) { f.title = 'Map: Advanced Plumbing & Drain location'; }
+	});
+
 	/* Main menu toggle and sub-menu buttons on small screens. */
 	var toggle = document.querySelector('.js-nav-toggle');
 	var nav = document.getElementById('main-nav');
