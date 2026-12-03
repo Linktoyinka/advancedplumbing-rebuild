@@ -1,0 +1,6 @@
+research/html/
+research/img-src/
+build/
+*.zip
+.env
+node_modules/
