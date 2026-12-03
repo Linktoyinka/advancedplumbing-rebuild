@@ -218,7 +218,31 @@ def style_from(decls, mobile, kind):
         st['mobile_padding'] = four(mobile['padding'])
     if extra:
         st[{'row': 'row_css', 'cell': 'cell_css', 'widget': 'widget_css'}[kind]] = '\n'.join(extra)
+    # Dark rows and cells get the theme's dark style, so their text turns light.
+    if kind in ('row', 'cell') and is_dark(st.get('background', '')):
+        st['class'] = (st.get('class', '') + ' ap-dark').strip()
+        st['background'] = '#1d2227'
     return st
+
+
+def is_dark(c):
+    """True for a colour dark enough that body text on it must be light."""
+    c = (c or '').strip().lower()
+    m = re.match(r'#([0-9a-f]{3}|[0-9a-f]{6})$', c)
+    if m:
+        h = m.group(1)
+        if len(h) == 3:
+            h = ''.join(x * 2 for x in h)
+        rgb = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+    else:
+        m = re.match(r'rgba?\(([^)]*)\)', c)
+        if not m:
+            return False
+        parts = [p.strip() for p in m.group(1).split(',')]
+        if len(parts) == 4 and float(parts[3]) < 0.5:
+            return False
+        rgb = [float(p) for p in parts[:3]]
+    return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 90
 
 
 # ---------------------------------------------------------------- widgets
