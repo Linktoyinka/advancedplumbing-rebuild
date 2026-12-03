@@ -460,7 +460,7 @@ def w_features(el):
         'icon_size': icon_size,
         'icon_size_custom': True,
         'per_row': per_row,
-        'feature_spacing': {'vertical': gap[0], 'horizontal': gap[-1]},
+        'feature_spacing': gap[0] + ' ' + gap[-1],
         'responsive': True,
         'title_link': False,
         'icon_link': False,
@@ -655,6 +655,8 @@ def convert_layout(layout_el, rules, pid):
                     'widget_id': wid(),
                     'style': wst,
                 }
+                if cls == 'AP_Contact_Form_Widget' and wst.get('background'):
+                    inst['light'] = True
                 data['widgets'].append(inst)
     return data
 
