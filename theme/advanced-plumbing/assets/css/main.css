@@ -521,7 +521,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--copper); outline
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 /* Top bar phone: shown when the header has no room for the phone box. */
-.topbar__phone { display: none; align-items: center; gap: 7px; color: #fff; font: 700 14px var(--font-head); }
+.topbar__phone { display: none; align-items: center; gap: 7px; color: #fff; font: 700 14px var(--font-head); white-space: nowrap; }
 .topbar__phone .icon { color: var(--copper); }
 .topbar__phone:hover { color: #f0c08f; text-decoration: none; }
 @media (max-width: 1679px) { .header__widgets .widget_ap-icon-box { display: none; } .topbar__phone { display: inline-flex; } }
