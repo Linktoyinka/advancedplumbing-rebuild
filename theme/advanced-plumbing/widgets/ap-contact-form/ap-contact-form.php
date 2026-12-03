@@ -25,6 +25,12 @@ class AP_Contact_Form_Widget extends SiteOrigin_Widget {
 				'type'  => 'text',
 				'label' => __( 'Title (optional)', 'advanced-plumbing' ),
 			),
+			'light'   => array(
+				'type'        => 'checkbox',
+				'label'       => __( 'White labels (for a coloured background)', 'advanced-plumbing' ),
+				'description' => __( 'Set the background under Widget Styles, then tick this so the labels stay readable.', 'advanced-plumbing' ),
+				'default'     => false,
+			),
 			'button'  => array(
 				'type'    => 'text',
 				'label'   => __( 'Button text', 'advanced-plumbing' ),

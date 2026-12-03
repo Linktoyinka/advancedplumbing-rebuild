@@ -20,7 +20,7 @@ $errors = array(
 );
 $uid = 'apf-' . wp_unique_id();
 ?>
-<div class="contact-form" id="ap-contact">
+<div class="contact-form<?php echo ! empty( $instance['light'] ) ? ' contact-form--light' : ''; ?>" id="ap-contact">
 	<?php if ( ! empty( $instance['title'] ) ) : ?>
 		<h3 class="widget-title"><?php echo esc_html( $instance['title'] ); ?></h3>
 	<?php endif; ?>
