@@ -42,7 +42,7 @@ add_action(
 add_action(
 	'wp_enqueue_scripts',
 	function () {
-		wp_enqueue_script( 'ap-site', AP_URI . '/assets/js/site.js', array(), AP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+		wp_enqueue_script( 'ap-site', AP_URI . '/assets/js/site.js', array(), AP_VERSION . '.' . filemtime( AP_DIR . '/assets/js/site.js' ), array( 'strategy' => 'defer', 'in_footer' => true ) );
 
 		// Classic pages: the block library CSS is not used.
 		if ( ! is_singular( 'post' ) ) {
