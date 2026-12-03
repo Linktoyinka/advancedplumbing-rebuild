@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Theme widget ids (folders in /widgets).
  */
 function ap_widget_ids() {
-	return array( 'ap-hero-slider', 'ap-testimonials', 'ap-google-reviews', 'ap-icon-box', 'ap-social-icons', 'ap-booking-button', 'ap-contact-form', 'ap-person-profile', 'ap-open-position', 'ap-post-tiles' );
+	return array( 'ap-hero-slider', 'ap-testimonials', 'ap-google-reviews', 'ap-icon-box', 'ap-social-icons', 'ap-booking-button', 'ap-contact-form', 'ap-person-profile', 'ap-open-position', 'ap-post-tiles', 'ap-service-cards', 'ap-call-card' );
 }
 
 /**
