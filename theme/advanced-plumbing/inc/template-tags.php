@@ -116,7 +116,19 @@ function ap_page_header( $title ) {
 			$style = ' style="background-image:url(' . esc_url( $src ) . ')"';
 		}
 	}
-	echo '<div class="page-header' . ( $style ? ' page-header--photo' : '' ) . '"' . $style . '><div class="container page-header__inner">' . ap_breadcrumbs() . '<h1 class="page-header__title">' . esc_html( $title ) . '</h1></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	// Pages get a short line (the page's SEO description) and the call and booking buttons.
+	$extra = '';
+	if ( is_page() ) {
+		$lead = get_post_meta( get_the_ID(), '_ap_seo_description', true );
+		if ( $lead ) {
+			$extra .= '<p class="page-header__lead">' . esc_html( $lead ) . '</p>';
+		}
+		$tel    = 'tel:' . preg_replace( '/[^0-9+]/', '', ap_opt( 'ap_phone' ) );
+		$extra .= '<div class="page-header__actions"><a class="btn" href="' . esc_url( $tel, array( 'tel' ) ) . '">' . ap_icon( 'phone' ) . esc_html( sprintf( /* translators: %s: phone number */ __( 'Call %s', 'advanced-plumbing' ), ap_opt( 'ap_phone_display' ) ) ) . '</a>'
+			. ap_booking_button( '', 'btn--ghost' ) . '</div>';
+		$extra .= '<ul class="page-header__points"><li><span class="stars" aria-hidden="true">' . str_repeat( ap_icon( 'star' ), 5 ) . '</span>' . esc_html__( '5.0 on Google, 480 reviews', 'advanced-plumbing' ) . '</li><li>' . ap_icon( 'check' ) . esc_html__( 'Free estimates', 'advanced-plumbing' ) . '</li><li>' . ap_icon( 'check' ) . esc_html__( 'Open 24/7', 'advanced-plumbing' ) . '</li></ul>';
+	}
+	echo '<div class="page-header' . ( $style ? ' page-header--photo' : '' ) . ( $extra ? ' page-header--lg' : '' ) . '"' . $style . '><div class="container page-header__inner">' . ap_breadcrumbs() . '<h1 class="page-header__title">' . esc_html( $title ) . '</h1>' . $extra . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
 /**
