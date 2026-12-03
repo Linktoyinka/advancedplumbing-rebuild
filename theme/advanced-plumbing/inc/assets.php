@@ -19,7 +19,9 @@ function ap_inline_css() {
 		$css = str_replace( '{{fonts}}', esc_url( AP_URI . '/assets/fonts/' ), $css );
 		$css = preg_replace( '!/\*.*?\*/!s', '', $css );
 		$css = preg_replace( '/\s+/', ' ', $css );
-		$css = preg_replace( '/\s*([{};:,>])\s*/', '$1', $css );
+		$css = preg_replace( '/\s*([{};,>])\s*/', '$1', $css );
+		// After a colon only: a space before one is a descendant selector (".row :is(...)").
+		$css = preg_replace( '/:\s+/', ':', $css );
 		$css = str_replace( ';}', '}', $css );
 		set_transient( $key, $css, MONTH_IN_SECONDS );
 	}
@@ -29,7 +31,7 @@ function ap_inline_css() {
 add_action(
 	'wp_head',
 	function () {
-		foreach ( array( 'roboto-var', 'roboto-condensed-700', 'montserrat-700' ) as $font ) {
+		foreach ( array( 'roboto-var', 'montserrat-700' ) as $font ) {
 			printf( '<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' . "\n", esc_url( AP_URI . '/assets/fonts/' . $font . '.woff2' ) );
 		}
 		echo '<style id="ap-css">' . ap_inline_css() . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
