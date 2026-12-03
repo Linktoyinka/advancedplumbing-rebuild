@@ -31,6 +31,12 @@ function ap_icon( $name, $class = '' ) {
 		'folder'   => '<path fill="currentColor" d="M2 5h7l2 2h11v13H2z"/>',
 		'star'     => '<path fill="currentColor" d="m12 2.5 2.9 6.2 6.7.7-5 4.6 1.4 6.6L12 17.2l-5.9 3.4 1.4-6.6-5-4.6 6.7-.7z"/>',
 		'pin'      => '<path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>',
+		'clock'    => '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+		'check'    => '<path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+		'arrow'    => '<path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+		'shield'   => '<path d="M12 2.5 4.5 5.5v6c0 4.7 3.2 8.6 7.5 10 4.3-1.4 7.5-5.3 7.5-10v-6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+		'quote'    => '<path fill="currentColor" d="M4 18.5V13c0-4 2.2-6.8 6-7.8l.8 1.7c-2.2.8-3.4 2.3-3.6 4.4H10v7.2zm9.5 0V13c0-4 2.2-6.8 6-7.8l.8 1.7c-2.2.8-3.4 2.3-3.6 4.4h2.8v7.2z"/>',
+		'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.9"/>',
 		'google'   => '<path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1-3.8 1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.1V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4z"/>',
 	);
 	if ( empty( $paths[ $name ] ) ) {
@@ -110,7 +116,7 @@ function ap_page_header( $title ) {
 			$style = ' style="background-image:url(' . esc_url( $src ) . ')"';
 		}
 	}
-	echo '<div class="page-header"' . $style . '><div class="container page-header__inner"><h1 class="page-header__title">' . esc_html( $title ) . '</h1>' . ap_breadcrumbs() . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<div class="page-header' . ( $style ? ' page-header--photo' : '' ) . '"' . $style . '><div class="container page-header__inner">' . ap_breadcrumbs() . '<h1 class="page-header__title">' . esc_html( $title ) . '</h1></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 
 /**

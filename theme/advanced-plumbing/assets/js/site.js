@@ -16,8 +16,14 @@
 	if (toggle && nav) {
 		toggle.addEventListener('click', function () {
 			var open = toggle.getAttribute('aria-expanded') === 'true';
+			if (!open) {
+				// The drawer starts right under the header, wherever the header is on screen.
+				var hb = document.querySelector('.js-header').getBoundingClientRect();
+				document.documentElement.style.setProperty('--nav-top', Math.max(0, hb.bottom) + 'px');
+			}
 			toggle.setAttribute('aria-expanded', String(!open));
 			nav.classList.toggle('is-open', !open);
+			document.body.classList.toggle('nav-open', !open);
 		});
 		nav.querySelectorAll('.menu-item-has-children').forEach(function (li, i) {
 			var sub = li.querySelector(':scope > .sub-menu');
@@ -45,6 +51,14 @@
 		document.addEventListener('keydown', function (e) {
 			if (e.key === 'Escape' && nav.classList.contains('is-open')) { toggle.click(); toggle.focus(); }
 		});
+	}
+
+	/* Header: a soft shadow once the page scrolls under it. */
+	var header = document.querySelector('.js-header');
+	if (header) {
+		var onScroll = function () { header.classList.toggle('is-stuck', window.scrollY > 40); };
+		window.addEventListener('scroll', onScroll, { passive: true });
+		onScroll();
 	}
 
 	/* Hero slider: cross-fade, autoplay paused on hover, focus and hidden tabs. */

@@ -26,7 +26,9 @@ function ap_defaults() {
 		'ap_booking_org'    => 'Advanced-Plumbing-and-Drain-Inc',
 		'ap_video'          => '',
 		'ap_video_poster'   => '',
-		'ap_footer_text'    => 'Advanced Plumbing &amp; Drain',
+		'ap_footer_text'    => 'Advanced Plumbing &amp; Drain, Inc. All rights reserved.',
+		'ap_cta_title'      => 'Need a plumber in San Francisco today?',
+		'ap_cta_text'       => 'Our team answers calls 24 hours a day, 7 days a week, with free estimates on every job.',
 		'ap_header_bg'      => '',
 		'ap_noindex'        => true,
 	);
@@ -67,6 +69,8 @@ add_action(
 			'ap_booking_token' => array( __( 'Housecall Pro booking token', 'advanced-plumbing' ), 'text' ),
 			'ap_booking_org'   => array( __( 'Housecall Pro organization name', 'advanced-plumbing' ), 'text' ),
 			'ap_footer_text'   => array( __( 'Footer bottom line', 'advanced-plumbing' ), 'text' ),
+			'ap_cta_title'     => array( __( 'Call-to-action band above the footer: heading (empty hides the band)', 'advanced-plumbing' ), 'text' ),
+			'ap_cta_text'      => array( __( 'Call-to-action band: text', 'advanced-plumbing' ), 'text' ),
 		);
 		$d = ap_defaults();
 		foreach ( $fields as $id => $f ) {
