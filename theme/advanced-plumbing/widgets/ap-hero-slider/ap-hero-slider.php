@@ -38,9 +38,18 @@ class AP_Hero_Slider_Widget extends SiteOrigin_Widget {
 					),
 				),
 			),
+			'eyebrow'     => array(
+				'type'  => 'text',
+				'label' => __( 'Small line above the heading', 'advanced-plumbing' ),
+			),
 			'title'       => array(
 				'type'  => 'text',
 				'label' => __( 'Heading', 'advanced-plumbing' ),
+			),
+			'text'        => array(
+				'type'  => 'textarea',
+				'rows'  => 3,
+				'label' => __( 'Text under the heading', 'advanced-plumbing' ),
 			),
 			'button_text' => array(
 				'type'  => 'text',
@@ -49,6 +58,27 @@ class AP_Hero_Slider_Widget extends SiteOrigin_Widget {
 			'button_url'  => array(
 				'type'  => 'link',
 				'label' => __( 'Button link (for example tel:+14157444944)', 'advanced-plumbing' ),
+			),
+			'booking'     => array(
+				'type'    => 'checkbox',
+				'label'   => __( 'Show the "Book online" button next to it', 'advanced-plumbing' ),
+				'default' => true,
+			),
+			'rating'      => array(
+				'type'  => 'text',
+				'label' => __( 'Rating line (for example 480 Google reviews); empty hides the stars', 'advanced-plumbing' ),
+			),
+			'points'      => array(
+				'type'       => 'repeater',
+				'label'      => __( 'Short points under the buttons', 'advanced-plumbing' ),
+				'item_name'  => __( 'Point', 'advanced-plumbing' ),
+				'item_label' => array( 'selector' => "[id*='text']", 'update_event' => 'change', 'value_method' => 'val' ),
+				'fields'     => array(
+					'text' => array(
+						'type'  => 'text',
+						'label' => __( 'Text', 'advanced-plumbing' ),
+					),
+				),
 			),
 			'interval'    => array(
 				'type'        => 'number',

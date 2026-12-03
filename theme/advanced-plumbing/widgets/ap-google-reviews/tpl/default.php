@@ -18,9 +18,10 @@ if ( empty( $reviews ) ) {
 	<?php endif; ?>
 	<div class="reviews__layout">
 		<div class="reviews__summary">
-			<p class="reviews__name"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></p>
+			<p class="reviews__g"><?php echo ap_icon( 'google' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'Google rating', 'advanced-plumbing' ); ?></p>
+			<p class="reviews__score">5.0</p>
 			<p class="stars" role="img" aria-label="<?php esc_attr_e( '5 out of 5 stars', 'advanced-plumbing' ); ?>"><?php echo str_repeat( ap_icon( 'star' ), 5 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
-			<p class="reviews__count"><?php echo ap_icon( 'google' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><strong><?php echo esc_html( $instance['summary'] ?? '' ); ?></strong></p>
+			<p class="reviews__count"><?php echo esc_html( $instance['summary'] ?? '' ); ?></p>
 			<?php if ( ! empty( $instance['review_url'] ) ) : ?>
 				<a class="btn btn--small" href="<?php echo esc_url( sow_esc_url( $instance['review_url'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Write a review', 'advanced-plumbing' ); ?></a>
 			<?php endif; ?>

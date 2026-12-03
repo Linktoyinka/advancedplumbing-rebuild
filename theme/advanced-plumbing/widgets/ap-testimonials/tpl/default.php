@@ -25,6 +25,8 @@ if ( ! $items ) {
 	<div class="slider__track js-slider-track" tabindex="0" aria-label="<?php esc_attr_e( 'Testimonials', 'advanced-plumbing' ); ?>">
 		<?php foreach ( $items as $t ) : ?>
 			<blockquote class="testimonial">
+				<?php echo ap_icon( 'quote', 'testimonial__mark' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<p class="stars" aria-hidden="true"><?php echo str_repeat( ap_icon( 'star' ), 5 ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 				<div class="testimonial__quote"><?php echo wp_kses_post( wpautop( $t['quote'] ) ); ?></div>
 				<?php if ( ! empty( $t['author'] ) ) : ?>
 					<cite class="testimonial__author"><?php echo esc_html( $t['author'] ); ?></cite>
