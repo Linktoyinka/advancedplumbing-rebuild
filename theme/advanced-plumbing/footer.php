@@ -11,6 +11,11 @@ $ap_tel   = 'tel:' . preg_replace( '/[^0-9+]/', '', ap_opt( 'ap_phone' ) );
 $ap_phone = ap_opt( 'ap_phone_display' );
 ?>
 </main>
+<?php if ( is_active_sidebar( 'before-footer' ) ) : ?>
+	<section class="visit-band" aria-label="<?php esc_attr_e( 'Location and contact details', 'advanced-plumbing' ); ?>">
+		<div class="container"><?php dynamic_sidebar( 'before-footer' ); ?></div>
+	</section>
+<?php endif; ?>
 <?php if ( ap_opt( 'ap_cta_title' ) && ! is_page( 'contact-us' ) ) : ?>
 	<section class="cta-band" aria-labelledby="cta-band-title">
 		<div class="container cta-band__inner">

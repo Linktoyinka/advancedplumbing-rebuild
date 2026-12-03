@@ -15,6 +15,8 @@ add_action(
 		add_theme_support( 'title-tag' );
 		add_theme_support( 'post-thumbnails' );
 		add_theme_support( 'automatic-feed-links' );
+		// Classic Widgets screen: SiteOrigin widget forms (AP Visit, footer, header) edit best there.
+		remove_theme_support( 'widgets-block-editor' );
 		add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
 		add_theme_support( 'responsive-embeds' );
 		add_theme_support(
@@ -78,6 +80,16 @@ add_action(
 				)
 			);
 		}
+		register_sidebar(
+			array_merge(
+				$common,
+				array(
+					'id'          => 'before-footer',
+					'name'        => __( 'Before footer (every page)', 'advanced-plumbing' ),
+					'description' => __( 'Shown above the footer on every page. Holds the AP Visit block: map, company summary and contact details.', 'advanced-plumbing' ),
+				)
+			)
+		);
 		register_sidebar(
 			array_merge(
 				$common,

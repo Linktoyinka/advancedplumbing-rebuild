@@ -632,6 +632,18 @@ function ap_seed_widgets() {
 		)
 	);
 	$add( 'footer-4', 'ap-social-icons', array( 'title' => '' ) );
+	$add(
+		'before-footer',
+		'ap-visit',
+		array(
+			'eyebrow'    => 'Visit or call us',
+			'title'      => 'Advanced Plumbing & Drain',
+			'text'       => 'Advanced Plumbing & Drain is a trusted plumbing company in San Francisco, serving residential and commercial clients in San Francisco, San Mateo County, and surrounding areas in the Bay Area with comprehensive plumbing services and repairs, drain cleaning, and water heater expertise. With over 20 years of experience as professional plumbers, we are dedicated to delivering reliable and timely solutions.',
+			'map_embed'  => 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3153.0848043952674!2d-122.4495079!3d37.7880523!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x808f7fcbb5995f53%3A0xbc9c9e013fd095b!2sAdvanced%20Plumbing%20%26%20Drain!5e0!3m2!1sen!2sus!4v1720704953701!5m2!1sen!2sus',
+			'details'    => true,
+			'directions' => true,
+		)
+	);
 
 	foreach ( $store as $base => $instances ) {
 		update_option( 'widget_' . $base, $instances );
