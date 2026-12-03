@@ -246,6 +246,9 @@ ICON_NAMES = {
 def w_text(el):
     tw = el.select_one('.textwidget')
     title = el.select_one(':scope > .widget-title, :scope > .panel-widget-style > .widget-title')
+    if tw is not None and tw.select_one('.gform_wrapper') is not None:
+        # A [gravityform] shortcode rendered inside a Text widget: becomes the theme's contact form widget.
+        return w_gform(el)
     return 'WP_Widget_Text', {
         'title': title.get_text(strip=True) if title else '',
         'text': relink(clean_text_html(tw.decode_contents() if tw else '')),
@@ -533,7 +536,7 @@ def w_block(el):
 def w_person(el):
     img = el.select_one('img')
     name = el.select_one('.person-profile__name')
-    label = el.select_one('.person-profile__label')
+    label = el.select_one('.person-profile__tag, .person-profile__label')
     desc = el.select_one('.person-profile__description')
     return 'AP_Person_Profile_Widget', {
         'image': img_token(img.get('src')) if img else '',
@@ -545,10 +548,12 @@ def w_person(el):
 
 
 def w_position(el):
-    title = el.select_one('.open-position__title, h3, h4')
+    title = el.select_one('.open-position__details-title, .open-position__title, h3, h4')
+    loc = el.select_one('.open-position__details-item-text')
     body = el.select_one('.open-position__content, .open-position__text') or el
     return 'AP_Open_Position_Widget', {
         'title': title.get_text(strip=True) if title else '',
+        'location': loc.get_text(strip=True) if loc else '',
         'text': relink(clean_text_html(body.decode_contents())),
         '_sow_form_id': wid(),
     }
@@ -746,6 +751,46 @@ def convert_post(url):
     }
 
 
+def convert_menus():
+    """Main, footer and company menus from the home page markup."""
+    soup = BeautifulSoup(open(os.path.join(RES, 'html', 'home.html'), encoding='utf8').read(), 'lxml')
+
+    def walk(ul):
+        items = []
+        for li in ul.find_all('li', recursive=False):
+            a = li.find('a', recursive=False)
+            sub = li.find('ul', recursive=False)
+            items.append({
+                'title': htmlmod.unescape(a.get_text(strip=True)),
+                'url': internal(a.get('href', '#')),
+                'children': walk(sub) if sub is not None else [],
+            })
+        return items
+
+    return {
+        'main': walk(soup.select_one('#menu-main-menu')),
+        'footer': walk(soup.select_one('#menu-footer')),
+        'company': walk(soup.select_one('#menu-company')),
+    }
+
+
+def convert_reviews():
+    """Google reviews from the review widget snapshot on the home page."""
+    soup = BeautifulSoup(open(os.path.join(RES, 'html', 'home.html'), encoding='utf8').read(), 'lxml')
+    out = []
+    for r in soup.select('.ti-review-item'):
+        name = r.select_one('.ti-name')
+        text = r.select_one('.ti-review-content, .ti-review-text-container')
+        if name is None or text is None:
+            continue
+        for x in text.select('.ti-read-more, .ti-reply-by-owner-title, .ti-reply-by-owner'):
+            x.decompose()
+        t = text.get_text('\n', strip=True)
+        out.append({'name': name.get_text(strip=True), 'rating': len(r.select('img.ti-star')) or 5, 'text': t})
+    summary = soup.select_one('.ti-rating-text')
+    return {'summary': summary.get_text(' ', strip=True) if summary is not None else '', 'reviews': out}
+
+
 def main():
     os.makedirs(os.path.join(OUT, 'pages'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'posts'), exist_ok=True)
@@ -764,7 +809,12 @@ def main():
             raise
         json.dump(p, open(os.path.join(OUT, 'posts', p['key'] + '.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     print('posts', len(posts))
-    json.dump(sorted(IMAGES), open(os.path.join(OUT, 'images.json'), 'w'), indent=1)
+    with open(os.path.join(OUT, 'menus.json'), 'w', encoding='utf8') as fh:
+        json.dump(convert_menus(), fh, ensure_ascii=False, indent=1)
+    with open(os.path.join(OUT, 'reviews.json'), 'w', encoding='utf8') as fh:
+        json.dump(convert_reviews(), fh, ensure_ascii=False, indent=1)
+    with open(os.path.join(OUT, 'images.json'), 'w', encoding='utf8') as fh:
+        json.dump(sorted(IMAGES), fh, indent=1)
     print('images', len(IMAGES))
 
 
