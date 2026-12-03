@@ -276,7 +276,6 @@ a.icon-box:hover .icon-box__subtitle { color: var(--copper-600); }
 /* Badges row: certification logos. */
 .ap-badges .so-widget-image { height: 96px; width: auto; max-width: 100%; object-fit: contain; border-radius: 0; filter: grayscale(.15); transition: filter .2s, transform .2s; }
 .ap-badges .so-widget-image:hover { filter: none; transform: translateY(-2px); }
-.ap-badges .panel-grid-cell { display: flex; justify-content: center; }
 .ap-badges .sow-image-container { justify-content: center; display: flex; }
 
 /* ---------- Hero ---------- */
@@ -524,7 +523,9 @@ input:focus, textarea:focus, select:focus { border-color: var(--copper); outline
 .topbar__phone { display: none; align-items: center; gap: 7px; color: #fff; font: 700 14px var(--font-head); white-space: nowrap; }
 .topbar__phone .icon { color: var(--copper); }
 .topbar__phone:hover { color: #f0c08f; text-decoration: none; }
-@media (max-width: 1679px) { .header__widgets .widget_ap-icon-box { display: none; } .topbar__phone { display: inline-flex; } }
+/* The phone number lives in the top bar, so the header row has room for the full menu. */
+.header__widgets .widget_ap-icon-box { display: none; }
+.topbar__phone { display: inline-flex; }
 /* Wide screens: the logo links home, so the Home item is left out of the inline menu. */
 @media (min-width: 1200px) { .main-nav .menu > li.menu-item-home { display: none; } }
 
@@ -539,3 +540,96 @@ input:focus, textarea:focus, select:focus { border-color: var(--copper); outline
 	.ap-badges .panel-grid-cell { width: 50% !important; margin-bottom: 18px !important; padding: 0 8px; }
 	.ap-badges .so-widget-image { height: 76px; }
 }
+
+
+/* ================= Refinements ================= */
+
+/* Trust strip: icon images sit centred inside their tiles. */
+.ap-trust .sow-features-feature .sow-icon-container { width: 58px !important; min-width: 58px; height: 58px !important; margin: 0 !important; padding: 0 !important; }
+.ap-trust .sow-features-feature .sow-icon-container .sow-icon-image { width: 36px !important; height: 36px !important; background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important; margin: 0 !important; }
+
+/* Home intro: heading left, text right, team photo full width below. */
+.ap-section--top { padding-top: 96px !important; padding-bottom: 48px !important; }
+.ap-section--bottom { padding-bottom: 96px !important; }
+.ap-section--top .sow-headline-container h2.sow-headline { font-size: clamp(30px, 3.2vw, 44px); }
+.ap-section--bottom .so-widget-image { aspect-ratio: 1920 / 650; object-fit: cover; border-radius: 20px; }
+@media (max-width: 780px) { .ap-section--top { padding-top: 56px !important; padding-bottom: 24px !important; } .ap-section--bottom { padding-bottom: 56px !important; } }
+
+/* Badges: heading on the left, the four logos in one tidy line. */
+.ap-badges .panel-grid-cell:has(.so-widget-image) { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 28px; }
+.ap-badges .panel-grid-cell:has(.so-widget-image) > .so-panel { margin: 0 !important; flex: 0 1 auto; }
+.ap-badges .so-widget-image { height: 64px !important; width: auto !important; }
+.ap-badges .sow-headline-container .sow-headline { font-size: clamp(22px, 2vw, 28px) !important; }
+@media (max-width: 780px) {
+	.ap-badges .panel-grid-cell:has(.so-widget-image) { display: grid !important; grid-template-columns: 1fr 1fr; justify-items: center; gap: 22px; margin-top: 8px; }
+	.ap-badges .so-widget-image { height: 58px !important; }
+}
+
+/* Visit band: map and contact details, shown above the footer on every page. */
+.visit-band { background: var(--dark); color: #c9ccd0; padding: 96px 0; }
+.visit { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 64px; align-items: stretch; }
+.visit--no-map { grid-template-columns: 1fr; }
+.visit__map { position: relative; min-height: 460px; border-radius: 18px; overflow: hidden; background: #2a3036; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.visit__map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.visit__body { align-self: center; }
+.visit__eyebrow { margin: 0 0 12px; font: 700 13px/1.4 var(--font-head); text-transform: uppercase; letter-spacing: .12em; color: #f0c08f; }
+.visit__title { margin: 0 0 16px; font: 700 clamp(26px, 2.6vw, 36px)/1.2 var(--font-head); color: #fff; letter-spacing: -.015em; }
+.visit__text { margin: 0 0 30px; color: #c9ccd0; }
+.visit__list { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 28px; list-style: none; margin: 0 0 30px; padding: 30px 0 0; border-top: 1px solid rgba(255,255,255,.1); }
+.visit__list li { display: flex; align-items: flex-start; gap: 14px; margin: 0; padding: 0; color: #fff; font-weight: 600; line-height: 1.45; }
+.visit__list li::before { display: none; }
+.visit__list small { display: block; margin-bottom: 3px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #9aa1a8; }
+.visit__list a { color: #fff; }
+.visit__list a:hover { color: #f0c08f; }
+.visit__icon { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(185,110,43,.18); color: #f0c08f; font-size: 20px; }
+.visit__directions { display: inline-flex; align-items: center; gap: 8px; color: #f0c08f; font-weight: 700; }
+.visit__directions:hover { color: #fff; text-decoration: none; }
+@media (max-width: 960px) { .visit-band { padding: 60px 0; } .visit { grid-template-columns: 1fr; gap: 36px; } .visit__map { min-height: 340px; } }
+@media (max-width: 560px) { .visit__list { grid-template-columns: 1fr; } .visit__map { min-height: 280px; } }
+
+/* Page title band on pages: short line, buttons and trust points. */
+.page-header--lg .page-header__inner { padding-top: 72px; padding-bottom: 80px; }
+.page-header__lead { max-width: 680px; margin: 16px 0 0; font-size: 18px; line-height: 1.65; color: #d3d6da; }
+.page-header__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.page-header__points { display: flex; flex-wrap: wrap; gap: 10px 26px; list-style: none; margin: 30px 0 0; padding: 0; font-size: 15px; color: #e7e9eb; }
+.page-header__points li { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
+.page-header__points li::before { display: none; }
+.page-header__points .icon { color: #f0c08f; }
+.page-header__points .stars { margin: 0; font-size: 15px; }
+@media (max-width: 760px) { .page-header--lg .page-header__inner { padding-top: 40px; padding-bottom: 44px; } .page-header__lead { font-size: 16px; } .page-header__actions .btn { flex: 1 1 auto; justify-content: center; } }
+
+/* Inner pages: each Page Builder row is a full-width section. */
+.page-content--builder { padding-top: 0 !important; padding-bottom: 0 !important; }
+.ap-prose > .panel-grid-cell { width: 100% !important; max-width: 860px; margin-left: auto !important; margin-right: auto !important; }
+.ap-banner > .panel-grid-cell { width: 100% !important; max-width: 980px; margin-left: auto !important; margin-right: auto !important; }
+.ap-banner .so-widget-image { margin: 0 auto; }
+.page-content--builder .panel-grid-cell h2:not(.sow-headline) { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.25; margin: 1.5em 0 .55em; letter-spacing: -.01em; }
+.page-content--builder .panel-grid-cell h3:not(.sow-headline) { font-size: clamp(19px, 1.7vw, 22px); line-height: 1.3; margin: 1.5em 0 .45em; }
+.page-content--builder .panel-grid-cell .widget-title { font-size: clamp(24px, 2.4vw, 32px); margin: 0 0 18px; }
+.page-content--builder .textwidget > :first-child, .page-content--builder .siteorigin-widget-tinymce > :first-child { margin-top: 0; }
+.ap-split .so-widget-image { width: 100%; }
+.ap-features .sow-features-feature { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 28px 24px !important; }
+.ap-sand.ap-features .sow-features-feature { border-color: transparent; box-shadow: 0 6px 24px rgba(29,34,39,.05); }
+.ap-form-card .contact-form { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 30px; box-shadow: var(--shadow-lg); }
+.ap-reviews .sow-headline-container { margin-bottom: 28px; }
+
+/* Lists in plain text widgets get the same check marks as the editor widget. */
+.textwidget ul { list-style: none; padding-left: 0; }
+.textwidget ul li { position: relative; padding-left: 30px; margin-bottom: .45em; }
+.textwidget ul li::before { content: ""; position: absolute; left: 0; top: .42em; width: 18px; height: 18px; border-radius: 50%; background: var(--copper-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12.5 4 4L18 8.5' fill='none' stroke='%239a5821' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+/* A list made only of links (service lists) shows as a grid of link tiles. */
+.page-content--builder ul:has(> li > a:only-child):not(:has(> li > :not(a))) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 0; }
+.page-content--builder ul:has(> li > a:only-child):not(:has(> li > :not(a))) > li { margin: 0; padding: 0; }
+.page-content--builder ul:has(> li > a:only-child):not(:has(> li > :not(a))) > li::before { display: none; }
+.page-content--builder ul:has(> li > a:only-child):not(:has(> li > :not(a))) > li > a { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 100%; padding: 13px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-weight: 600; font-size: 15px; line-height: 1.35; text-decoration: none; transition: border-color .15s, color .15s, transform .15s; }
+.page-content--builder ul:has(> li > a:only-child):not(:has(> li > :not(a))) > li > a::after { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--copper); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.page-content--builder ul:has(> li > a:only-child):not(:has(> li > :not(a))) > li > a:hover { border-color: var(--copper); color: var(--copper-600); transform: translateY(-1px); }
+@media (max-width: 560px) { .page-content--builder ul:has(> li > a:only-child):not(:has(> li > :not(a))) { grid-template-columns: 1fr; } }
+.sow-headline-container .sow-headline { margin-top: 0 !important; }
+.ap-section--top .sow-headline-container h2.sow-headline { line-height: 1.15; }
+/* Badges: each logo in an equal white tile. */
+.ap-badges .panel-grid-cell:has(.so-widget-image) { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ap-badges .panel-grid-cell:has(.so-widget-image) > .so-panel { display: flex; align-items: center; justify-content: center; height: 116px; padding: 14px; background: #fff; border-radius: 14px; box-shadow: 0 6px 22px rgba(29,34,39,.06); }
+.ap-badges .panel-grid-cell:has(.so-widget-image) .sow-image-container, .ap-badges .panel-grid-cell:has(.so-widget-image) .so-widget-sow-image { width: 100%; display: flex; justify-content: center; }
+.ap-badges .so-widget-image { height: 80px !important; max-width: 100% !important; object-fit: contain; }
+@media (max-width: 780px) { .ap-badges .panel-grid-cell:has(.so-widget-image) { grid-template-columns: 1fr 1fr; } .ap-badges .panel-grid-cell:has(.so-widget-image) > .so-panel { height: 100px; } .ap-badges .so-widget-image { height: 68px !important; } }
