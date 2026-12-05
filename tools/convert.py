@@ -218,7 +218,31 @@ def style_from(decls, mobile, kind):
         st['mobile_padding'] = four(mobile['padding'])
     if extra:
         st[{'row': 'row_css', 'cell': 'cell_css', 'widget': 'widget_css'}[kind]] = '\n'.join(extra)
+    # Dark rows and cells get the theme's dark style, so their text turns light.
+    if kind in ('row', 'cell') and is_dark(st.get('background', '')):
+        st['class'] = (st.get('class', '') + ' ap-dark').strip()
+        st['background'] = '#1d2227'
     return st
+
+
+def is_dark(c):
+    """True for a colour dark enough that body text on it must be light."""
+    c = (c or '').strip().lower()
+    m = re.match(r'#([0-9a-f]{3}|[0-9a-f]{6})$', c)
+    if m:
+        h = m.group(1)
+        if len(h) == 3:
+            h = ''.join(x * 2 for x in h)
+        rgb = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+    else:
+        m = re.match(r'rgba?\(([^)]*)\)', c)
+        if not m:
+            return False
+        parts = [p.strip() for p in m.group(1).split(',')]
+        if len(parts) == 4 and float(parts[3]) < 0.5:
+            return False
+        rgb = [float(p) for p in parts[:3]]
+    return (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 90
 
 
 # ---------------------------------------------------------------- widgets
@@ -305,14 +329,18 @@ def w_headline(el):
         css = css_for(rules, lambda s: s.endswith(node.name + ('.sow-headline' if sel == 'head' else '.sow-sub-headline')))
         mob = css_for(rules, lambda s: s.endswith(node.name + ('.sow-headline' if sel == 'head' else '.sow-sub-headline')), '780')
         a = node.find('a')
+        text = relink(clean_text_html(a.decode_contents() if a else node.decode_contents()))
+        if '<' not in text:
+            text = htmlmod.unescape(text)
         d = {
-            'text': relink(clean_text_html(a.decode_contents() if a else node.decode_contents())),
+            'text': text,
             'tag': node.name,
             'align': css.get('text-align', 'center'),
             'mobile_align': mob.get('text-align', ''),
-            'color': css.get('color', ''),
-            'font_size': css.get('font-size', ''),
-            'line_height': css.get('line-height', ''),
+            # Colour and size come from the theme so all headings match; editors can still set them per widget.
+            'color': '',
+            'font_size': '',
+            'line_height': '',
             'margin': css.get('margin-bottom', '') or css.get('margin', ''),
             'new_window': bool(a and a.get('target') == '_blank'),
             'destination_url': internal(a['href']) if a and a.get('href') else '',
@@ -460,7 +488,7 @@ def w_features(el):
         'icon_size': icon_size,
         'icon_size_custom': True,
         'per_row': per_row,
-        'feature_spacing': {'vertical': gap[0], 'horizontal': gap[-1]},
+        'feature_spacing': gap[0] + ' ' + gap[-1],
         'responsive': True,
         'title_link': False,
         'icon_link': False,
@@ -493,7 +521,7 @@ def w_button(el):
             'text_color': bcss.get('color', '#ffffff'),
             'hover': True,
             'font_size': bcss.get('font-size', '1em'),
-            'rounding': {'top': '0.25em', 'right': '0.25em', 'bottom': '0.25em', 'left': '0.25em'},
+            'rounding': '0.5em 0.5em 0.5em 0.5em',
             'padding': '1em',
         },
         '_sow_form_id': wid(),
@@ -655,6 +683,8 @@ def convert_layout(layout_el, rules, pid):
                     'widget_id': wid(),
                     'style': wst,
                 }
+                if cls == 'AP_Contact_Form_Widget' and wst.get('background'):
+                    inst['light'] = True
                 data['widgets'].append(inst)
     return data
 
@@ -711,11 +741,269 @@ def convert_page(url):
         btn = cap.select_one('a') if cap else None
         page['hero'] = {
             'slides': slides,
+            'eyebrow': 'Open 24/7 for emergencies across the Bay Area',
             'title': soup.select_one('.jumbotron-content__title').get_text(strip=True),
-            'button_text': btn.get_text(' ', strip=True) if btn else '',
-            'button_url': btn.get('href', '') if btn else '',
+            'text': 'Repairs, drain and sewer work, and water heaters for homes and businesses. A locally owned team with over 20 years in San Francisco.',
+            'button_text': 'Call (415) 744-4944',
+            'button_url': btn.get('href', '') if btn else 'tel:+14157444944',
+            'booking': True,
+            'rating': '480 Google reviews',
+            'points': [{'text': 'Free estimates'}, {'text': 'Licensed, CA #1009195'}],
         }
+        page['panels_data'] = redesign_home(page['panels_data'])
+    if page.get('panels_data'):
+        drop_visit_row(page['panels_data'])
+        if key != 'home':
+            design_inner(page['panels_data'])
     return page
+
+
+SAND = '#f7f3ee'
+
+
+
+TEXT_WIDGETS = ('WP_Widget_Text', 'SiteOrigin_Widget_Editor_Widget')
+
+
+def _rows(pd):
+    """panels_data -> [(row_style, [(weight, [widgets])])], the shape _assemble takes."""
+    rows = []
+    for gi, g in enumerate(pd['grids']):
+        cells = [c for c in pd['grid_cells'] if c['grid'] == gi]
+        rows.append((g.get('style', {}), [
+            (c['weight'], [w for w in pd['widgets'] if w['panels_info']['grid'] == gi and w['panels_info']['cell'] == ci])
+            for ci, c in enumerate(cells)]))
+    return rows
+
+
+def _plain(w):
+    return re.sub(r'<[^>]+>|\s+', ' ', w.get('text') or '').strip()
+
+
+def _merge_rows(rows):
+    """Tidy the old page structure: no empty rows, the opening graphic beside the opening text,
+    one-line text rows joined to the section after them, a heading above reviews."""
+    rows = [r for r in rows if any(ws for _, ws in r[1])]
+    only = lambda r, kinds: len(r[1]) == 1 and r[1][0][1] and all(w['panels_info']['class'] in kinds for w in r[1][0][1])
+    if len(rows) > 1 and only(rows[0], ('SiteOrigin_Widget_Image_Widget',)) and only(rows[1], TEXT_WIDGETS):
+        rows[0:2] = [({}, [(0.56, rows[1][1][0][1]), (0.44, rows[0][1][0][1])])]
+    i = 0
+    while i < len(rows) - 1:
+        short = rows[i][1][0][1] and sum(len(_plain(w)) for w in rows[i][1][0][1]) < 350
+        heading = any(re.search(r'<h[1-6]', w.get('text') or '') or w.get('title') for w in rows[i][1][0][1])
+        if only(rows[i], TEXT_WIDGETS) and short and not heading:
+            st, cells = rows[i + 1]
+            cells = [(cells[0][0], rows[i][1][0][1] + cells[0][1])] + cells[1:]
+            rows[i:i + 2] = [(st, cells)]
+            continue
+        i += 1
+    for st, cells in rows:
+        ws = [w for _, c in cells for w in c]
+        if any(w['panels_info']['class'] == 'AP_Google_Reviews_Widget' for w in ws) and \
+                not any(w['panels_info']['class'] == 'SiteOrigin_Widget_Headline_Widget' for w in ws):
+            cells[0][1].insert(0, _headline('What our customers say', 'Reviews', 'left'))
+    return rows
+
+
+def design_inner(pd):
+    """Inner pages: every row becomes a full-width section, white and sand in turn; text rows keep a
+    readable width, text + photo rows become splits, reviews and features get their own styles.
+    Only Page Builder row and widget styles change, so all of it stays editable."""
+    pd.update(_assemble(_merge_rows(_rows(pd))))
+    sand = False
+    for gi, grid in enumerate(pd['grids']):
+        ws = [w for w in pd['widgets'] if w['panels_info']['grid'] == gi]
+        kinds = {w['panels_info']['class'] for w in ws}
+        cells = [c for c in pd['grid_cells'] if c['grid'] == gi]
+        classes = ['ap-section']
+        st = {'row_stretch': 'full', 'bottom_margin': '0px'}
+        if 'AP_Google_Reviews_Widget' in kinds or 'AP_Testimonials_Widget' in kinds:
+            classes.append('ap-reviews')
+        elif 'AP_Contact_Form_Widget' in kinds and len(cells) > 1:
+            classes.append('ap-with-form')
+            st['gutter'] = '56px'
+        elif len(cells) > 1 and any(c.endswith('Image_Widget') for c in kinds):
+            classes.append('ap-split')
+            st.update({'gutter': '64px', 'cell_alignment': 'center'})
+        elif len(cells) > 1:
+            st['gutter'] = '48px'
+        elif kinds <= {'SiteOrigin_Widget_Image_Widget'}:
+            classes.append('ap-banner')
+        elif 'SiteOrigin_Widget_Features_Widget' in kinds:
+            classes.append('ap-features')
+        else:
+            classes.append('ap-prose')
+        if sand:
+            classes.append('ap-sand')
+            st['background'] = SAND
+        sand = not sand
+        st['class'] = ' '.join(classes)
+        grid['style'] = st
+        for c in cells:
+            c['style'] = {}
+        for w in ws:
+            info = w['panels_info']
+            keep = {k: v for k, v in info.get('style', {}).items() if k not in ('padding', 'margin', 'background', 'mobile_padding', 'class', 'border_color', 'border_thickness')}
+            if info['class'] == 'SiteOrigin_Widget_Image_Widget':
+                keep['class'] = 'ap-photo'
+            elif info['class'] == 'AP_Contact_Form_Widget':
+                keep['class'] = 'ap-sticky ap-form-card'
+                w.pop('light', None)
+            info['style'] = keep
+            h = w.get('headline')
+            if isinstance(h, dict):
+                for part in ('headline', 'sub_headline'):
+                    if isinstance(w.get(part), dict):
+                        w[part]['align'] = 'left' if 'ap-features' not in classes else 'center'
+                        w[part]['margin'] = ''
+
+
+def drop_visit_row(pd):
+    """The dark "map + company details" row repeats on most pages. The theme now shows it once,
+    above the footer on every page (widget area "Before footer", AP Visit widget), so it is removed here."""
+    for gi in [gi for gi in range(len(pd['grids']))
+               if any('google.com/maps' in (w.get('text') or '') for w in pd['widgets'] if w['panels_info']['grid'] == gi)][::-1]:
+        pd['widgets'] = [w for w in pd['widgets'] if w['panels_info']['grid'] != gi]
+        pd['grid_cells'] = [c for c in pd['grid_cells'] if c['grid'] != gi]
+        del pd['grids'][gi]
+        for w in pd['widgets']:
+            if w['panels_info']['grid'] > gi:
+                w['panels_info']['grid'] -= 1
+        for c in pd['grid_cells']:
+            if c['grid'] > gi:
+                c['grid'] -= 1
+    for i, w in enumerate(pd['widgets']):
+        w['panels_info']['id'] = i
+
+
+# ---------------------------------------------------------------- home page layout
+
+def _strip(html):
+    return htmlmod.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html or ''))).strip()
+
+
+def _w(cls, inst, style=None):
+    inst = dict(inst)
+    inst['panels_info'] = {'class': cls, 'style': style or {}}
+    return inst
+
+
+def _headline(head, sub='', align='center', tag='h2'):
+    part = lambda text, t: {'text': text, 'tag': t, 'align': align, 'mobile_align': '', 'color': '', 'font_size': '',
+                            'line_height': '', 'margin': '', 'new_window': False, 'destination_url': ''}
+    return _w('SiteOrigin_Widget_Headline_Widget', {
+        'headline': part(head, tag),
+        'sub_headline': part(sub, 'p'),
+        'divider': {'style': 'none', 'color': '#eeeeee', 'thickness': 1, 'align': align, 'width': '80%', 'margin': ''},
+        'order': ['sub_headline', 'headline', 'divider'],
+        'fittext': False,
+        '_sow_form_id': wid(),
+    })
+
+
+def _image(token, alt, style_class='ap-photo'):
+    return _w('SiteOrigin_Widget_Image_Widget', {
+        'image': token, 'image_fallback': '', 'size': 'full', 'align': 'default', 'title_align': 'default',
+        'title': '', 'title_position': 'hidden', 'alt': alt, 'url': '', 'new_window': False, 'bound': True,
+        'full_width': True, '_sow_form_id': wid(),
+    }, {'class': style_class})
+
+
+def _assemble(rows):
+    """rows: list of (row_style, [(weight, [widgets])])  ->  panels_data."""
+    data = {'widgets': [], 'grids': [], 'grid_cells': []}
+    for gi, (style, cells) in enumerate(rows):
+        st = {'bottom_margin': '0px'}
+        st.update(style)
+        data['grids'].append({'cells': len(cells), 'style': st})
+        for ci, (weight, widgets) in enumerate(cells):
+            data['grid_cells'].append({'grid': gi, 'index': ci, 'weight': weight, 'style': {}})
+            for w in widgets:
+                w = dict(w)
+                info = dict(w.get('panels_info', {}))
+                info.update({'grid': gi, 'cell': ci, 'id': len(data['widgets']), 'widget_id': info.get('widget_id') or wid()})
+                info.setdefault('style', {})
+                w['panels_info'] = info
+                data['widgets'].append(w)
+    return data
+
+
+def redesign_home(pd):
+    """The upgraded home page: same copy and photos as the live site, new section order and design.
+    Every block stays a normal Page Builder widget the owner can edit."""
+    by = {}
+    for w in pd['widgets']:
+        by.setdefault(w['panels_info']['grid'], []).append(w)
+    g = lambda gi, cls, n=0: [w for w in by.get(gi, []) if w['panels_info']['class'] == cls][n]
+    H, E, I = 'SiteOrigin_Widget_Headline_Widget', 'SiteOrigin_Widget_Editor_Widget', 'SiteOrigin_Widget_Image_Widget'
+
+    feats = dict(g(0, 'SiteOrigin_Widget_Features_Widget'))
+    feats['features'] = [dict(f, container_position='left') for f in feats['features']]
+    feats['per_row'] = 4
+    feats['panels_info'] = {'class': feats['panels_info']['class'], 'style': {}}
+
+    intro = g(0, E)
+    intro_head = _headline('Your local plumbers in San Francisco, CA', _strip(g(0, H, 1)['headline']['text']), 'left')
+
+    services = []
+    for ci, (title, url) in enumerate([
+        ('Plumbing repair and installation', '/plumbing-services-sf/'),
+        ('Drain cleaning and sewer repair', '/plumbing-services-sf/sewer-drain-repair/'),
+        ('Water heater services', '/plumbing-services-sf/water-heater/'),
+    ]):
+        img = [w for w in by[2] if w['panels_info']['class'] == I and w['panels_info']['cell'] == ci][0]
+        txt = [w for w in by[2] if w['panels_info']['class'] == E and w['panels_info']['cell'] == ci][0]
+        services.append({'image': img['image'], 'title': title, 'text': _strip(txt['text']), 'url': url})
+    cards = _w('AP_Service_Cards_Widget', {'cards': services, 'link_text': 'Learn more', 'columns': '3', '_sow_form_id': wid()})
+
+    offer_text = dict(g(3, E))
+    offer_text['panels_info'] = {'class': E, 'style': {'class': 'ap-cols-list'}}
+    call = _w('AP_Call_Card_Widget', {
+        'title': 'Plumbing emergency?',
+        'text': 'Call us any time, day or night. Our plumbers cover San Francisco, San Mateo County and the Bay Area.',
+        'points': [{'text': 'Rapid 24/7 response'}, {'text': 'Free estimates'}, {'text': 'Over 20 years of experience'}, {'text': 'Licensed, CA #1009195'}],
+        'phone': True, 'booking': True, '_sow_form_id': wid(),
+    }, {'class': 'ap-sticky'})
+
+    emerg_img = dict(g(5, I))
+    emerg_img['panels_info'] = {'class': I, 'style': {'class': 'ap-photo'}}
+    emerg_head = _headline(_strip(g(5, H)['headline']['text']), 'Emergency plumbing', 'left')
+
+    heater_head = _headline(_strip(g(6, H)['headline']['text']), 'Water heaters', 'left')
+    heater_img = _image(img_token('https://advancedplumbingsf.com/wp-content/uploads/2018/08/advanced-plumbing-drain-water-heater-repair-slide-e1534818874104.jpg'), 'Water heater repair by Advanced Plumbing & Drain', 'ap-photo ap-photo--crop')
+    team_img = _image(img_token('https://advancedplumbingsf.com/wp-content/uploads/2018/11/group-slider.jpg'), 'The Advanced Plumbing & Drain team')
+
+    badges = []
+    for w in sorted([w for w in by[7] if w['panels_info']['class'] == I], key=lambda w: w['panels_info']['cell']):
+        b = dict(w)
+        b['panels_info'] = {'class': I, 'style': {}}
+        badges.append(b)
+
+    reviews = dict(g(8, 'AP_Google_Reviews_Widget'))
+    reviews['title'] = ''
+    reviews['panels_info'] = {'class': reviews['panels_info']['class'], 'style': {}}
+    testi = dict(g(4, 'AP_Testimonials_Widget'))
+    testi['title'] = 'From our Yelp reviews'
+    testi['panels_info'] = {'class': testi['panels_info']['class'], 'style': {}}
+
+    blog = _w('AP_Post_Tiles_Widget', {'title': '', 'count': 3, 'category': '', 'pagination': False, '_sow_form_id': wid()})
+
+    sand = {'row_stretch': 'full', 'background': '#f7f3ee'}
+    rows = [
+        ({'class': 'ap-trust'}, [(1, [feats])]),
+        ({'class': 'ap-section ap-section--top', 'gutter': '64px'}, [(0.42, [intro_head]), (0.58, [intro])]),
+        ({'class': 'ap-section--bottom'}, [(1, [team_img])]),
+        (dict(sand, **{'class': 'ap-section'}), [(1, [_headline('From repairs to installations, we cover all your plumbing needs', 'Our plumbing services'), cards])]),
+        ({'class': 'ap-section', 'gutter': '56px'}, [(0.62, [_headline(_strip(g(3, H, 1)['headline']['text']), 'Serving San Francisco, San Mateo County and the Bay Area', 'left'), offer_text, g(3, 'SiteOrigin_Widget_Button_Widget')]), (0.38, [call])]),
+        ({'row_stretch': 'full', 'background': '#1d2227', 'class': 'ap-section ap-dark', 'cell_alignment': 'center', 'gutter': '64px'}, [(0.45, [emerg_img]), (0.55, [emerg_head, g(5, E)])]),
+        ({'class': 'ap-section', 'cell_alignment': 'center', 'gutter': '64px'}, [(0.55, [heater_head, g(6, E)]), (0.45, [heater_img])]),
+        (dict(sand, **{'class': 'ap-section--tight ap-badges', 'cell_alignment': 'center', 'gutter': '48px'}),
+         [(0.34, [_headline('Licensed, accredited and top rated', 'Trusted in the Bay Area', 'left')]), (0.66, badges)]),
+        ({'class': 'ap-section'}, [(1, [_headline('What our customers say', 'Reviews'), reviews])]),
+        (dict(sand, **{'class': 'ap-section'}), [(1, [testi])]),
+        ({'class': 'ap-section'}, [(1, [_headline('Plumbing tips from our team', 'From the blog'), blog])]),
+    ]
+    return _assemble(rows)
 
 
 def convert_post(url):
